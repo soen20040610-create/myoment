@@ -5,6 +5,30 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import SCREENS from './screens.js';
 
+// Shared bookmarks persist across screens and reloads on this device.
+const MyoSaved = (() => {
+  const items = [{"id":"v0","src":"media/6b23edad56cd8c0ec11ad1f8befe0688.jpg","title":"하얀 어묵 돼지","kind":"short"},{"id":"v1","src":"media/f07f8b03add49c0c124ee21c7b6eb345.jpg","title":"헐레벌떡 먹방","kind":"short"},{"id":"v2","src":"media/954bbfb7df8559069465d9d81ba51e9d.jpg","title":"황태 먹방 중","kind":"short"},{"id":"v3","src":"media/7cd8036a372d2775c8260e45bf7f81fc.jpg","title":"핑쿠 발바닥","kind":"short"},{"id":"v4","src":"media/26c14142bd3bdc1a3967886a7ae20817.jpg","title":"어후 못생겨","kind":"short"},{"id":"f0","src":"media/deb0ceb9d98eeb39db56bf98e6a79579.jpg","title":"머리띠 해줬다가 혼났습니다","kind":"long"},{"id":"f1","src":"media/23987a23d51fe25a9822036390e96ae0.jpg","title":"면접 보러 왔습니다","kind":"long"},{"id":"f2","src":"media/f7ae7f3e77ea32de47f773a1ad19057e.jpg","title":"간식 전 간식 후","kind":"long"},{"id":"f3","src":"media/9e832afcd62a628b92ded9565f780bb6.jpg","title":"만두의 첫 등산","kind":"long"},{"id":"f4","src":"media/af391ce93f5c0f7bbb25709a8bd24278.jpg","title":"빨래 기다리는 중","kind":"long"},{"id":"f5","src":"media/789e3f7ccb53bd36b4ea39158c100ac9.jpg","title":"안 잔다","kind":"long"}];
+  const defaults = { v1: true, v2: true, v4: true, f1: true, f3: true, f5: true };
+  let saved = { ...defaults };
+  try {
+    const stored = JSON.parse(localStorage.getItem('myoment.bookmarks.v1'));
+    if (stored && typeof stored === 'object' && !Array.isArray(stored)) {
+      saved = Object.fromEntries(items.map(({ id }) => [id, typeof stored[id] === 'boolean' ? stored[id] : !!defaults[id]]));
+    }
+  } catch {}
+  return {
+    items,
+    read: () => ({ ...saved }),
+    toggle(id) {
+      if (!items.some(item => item.id === id)) return { ...saved };
+      saved = { ...saved, [id]: !saved[id] };
+      try { localStorage.setItem('myoment.bookmarks.v1', JSON.stringify(saved)); } catch {}
+      return { ...saved };
+    },
+  };
+})();
+
+
 const h = React.createElement;
 const DESIGN_W = 402, DESIGN_H = 874, STATUS_H = 54;
 
@@ -163,7 +187,7 @@ function load(name) {
   const Base = class extends DCLogic {};
   Base.prototype.__nodes = nodes;
   let Comp;
-  try { Comp = new Function('DCLogic', 'React', code + '\n;return Component;')(Base, React); }
+  try { Comp = new Function('DCLogic', 'React', 'MyoSaved', code + '\n;return Component;')(Base, React, MyoSaved); }
   catch (e) { console.error('screen ' + name, e); Comp = class extends Base { renderVals() { return {}; } }; }
   // strip the canvas-only body scaler; the app shell scales instead
   if (Comp.prototype.__fit) Comp.prototype.__fit = function () {};
